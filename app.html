@@ -4573,6 +4573,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!b) return;
                 var n = d[2] ? base.filter(function(e) { return e.status === d[2]; }).length : base.length;
                 b.innerHTML = d[1] + ' <span style="font-size:0.75em;opacity:0.8;">(' + n + ')</span>';
+                b.style.whiteSpace = 'nowrap';
+                b.style.paddingLeft = '4px';
+                b.style.paddingRight = '4px';
             });
         } catch (e) {}
     }
