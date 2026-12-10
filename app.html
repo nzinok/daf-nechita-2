@@ -154,18 +154,18 @@
     <script>var APP_URL = window.location.origin + window.location.pathname;</script>
     <div id="app" class="flex h-screen" style="display:none">
         <aside class="w-1/3 max-w-sm bg-white shadow-lg flex flex-col">
-            <div class="p-4 border-b bg-gray-50">
+            <div class="px-4 pt-2 pb-3 border-b bg-gray-50">
                 <div onclick="refreshSystemData()" 
                   title="רענן נתונים וחזור למסך הראשי"
-                  class="flex justify-center items-center py-4 px-2 border-b border-gray-300 mb-2 cursor-pointer hover:bg-gray-200 transition-colors duration-200">
+                  class="flex justify-center items-center py-1 px-2 border-b border-gray-300 mb-2 cursor-pointer hover:bg-gray-200 transition-colors duration-200">
                   <img src="https://raw.githubusercontent.com/nzinok/bdikat-idkunim-basheelon/5e6f67dd935825d144631a739cf05901b570b390/app-logo-stacked.png"
                        alt="נקודת זינוק"
-                       style="max-width: 190px; height: auto; display: block; margin: 0 auto;"
+                       style="max-width: 120px; height: auto; display: block; margin: 0 auto;"
                        class="object-contain opacity-90">
               </div>
                 <div id="user-info-display" class="text-sm text-gray-600 text-center" style="display: none;">
                     </div>
-                <div class="text-center mt-2">
+                <div class="flex items-center justify-center gap-3 mt-1">
                     <button id="logout-btn" class="text-xs text-blue-600 hover:text-blue-800 hover:underline">התנתק / החלף משתמש</button>
                 </div>
             </div>
@@ -175,7 +175,10 @@
                     <button id="view-links-btn" class="view-toggle-btn flex-1 px-3 py-1 rounded-md text-sm text-gray-600">קישורים</button>
                     <button id="view-manage-clients-btn" class="view-toggle-btn flex-1 px-3 py-1 rounded-md text-sm text-gray-600" style="display: none;">ניהול</button>
                 </div>
-                <h2 id="list-title" class="text-2xl font-bold text-blue-600">רשימת נבחנות</h2>
+                <div class="flex items-center justify-between">
+                    <h2 id="list-title" class="text-2xl font-bold text-blue-600">רשימת נבחנות</h2>
+                    <button id="nz-refresh-list-btn" type="button" onclick="window.refreshSystemData()" title="רענון רשימת הנבחנות" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"><i data-lucide="refresh-cw" class="w-5 h-5"></i></button>
+                </div>
                 <input type="text" id="search-input" placeholder="חיפוש..." class="mt-3 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                 <select id="counselor-filter" title="סינון לפי יועצת" class="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition" style="display:none;"><option value="all">כל היועצות</option></select>
                 <div id="examinee-filters" class="flex space-x-2 space-x-reverse mt-3">
@@ -4548,6 +4551,30 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 return '<button data-id="' + examinee.id + '" class="examinee-btn w-full text-right p-3 my-1 rounded-lg hover:bg-blue-100 focus:bg-blue-200 focus:outline-none transition-all duration-200 flex items-center justify-between ' + activeClass + '"><div class="flex items-center"><span class="w-3 h-3 ' + statusInfo.color + ' rounded-full ml-3 flex-shrink-0"></span><span>' + examinee.name + '</span></div>' + instBadge + '</button>';
             }).join('');
+        updateFilterCounts(searchTerm);
+    }
+
+    // מספר הנבחנות ליד כל מסנן (לפי החיפוש וסינון היועצת הנוכחיים)
+    function updateFilterCounts(searchTerm) {
+        try {
+            var base = allExamineesData.slice();
+            if (searchTerm) {
+                base = base.filter(function(e) {
+                    return e.name.toLowerCase().includes(searchTerm) ||
+                           (e.institution && e.institution.toLowerCase().includes(searchTerm));
+                });
+            }
+            if (currentCounselorFilter && currentCounselorFilter !== 'all') {
+                base = base.filter(function(e) { return (e.ownerEmail || '') === currentCounselorFilter; });
+            }
+            var defs = [['filter-all', 'הכל', null], ['filter-new', 'חדשות', 'חדשה'], ['filter-checked', 'נבדקו', 'נבדקה'], ['filter-followup', 'מעקב', 'דורשת מעקב']];
+            defs.forEach(function(d) {
+                var b = document.getElementById(d[0]);
+                if (!b) return;
+                var n = d[2] ? base.filter(function(e) { return e.status === d[2]; }).length : base.length;
+                b.innerHTML = d[1] + ' <span style="font-size:0.75em;opacity:0.8;">(' + n + ')</span>';
+            });
+        } catch (e) {}
     }
     // === מנוע: הגנה מפני אובדן נתונים (Dirty State Modal) ===
     function executeWithDirtyCheck(actionCallback) {
@@ -5061,7 +5088,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <button id="open-til-modal-btn" class="flex-shrink-0 md:w-36 bg-white rounded-xl shadow-md border border-gray-100 hover:border-amber-300 hover:shadow-lg transition-all p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer">
                                 <i data-lucide="table-properties" class="w-6 h-6 ${tilHasData ? 'text-green-600' : 'text-amber-600'}"></i>
                                 <span class="text-sm font-semibold text-gray-700">דוח תיל</span>
-                                <span class="text-xs ${tilHasData ? 'text-green-600' : 'text-gray-400'}">${tilHasData ? 'מאומת ✓' : 'לא הועלה'}</span>
+                                <span class="text-xs ${tilHasData ? 'text-green-600' : 'text-amber-600 font-semibold'}">${tilHasData ? 'מאומת ✓' : 'העלאה +'}</span>
                             </button>
                         </div>
 
@@ -6372,9 +6399,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     var spans = openBtn.querySelectorAll('span');
                     var statusSpan = spans[spans.length - 1];
                     if (statusSpan) {
-                        statusSpan.textContent = hasData ? 'מאומת ✓' : 'לא הועלה';
+                        statusSpan.textContent = hasData ? 'מאומת ✓' : 'העלאה +';
                         statusSpan.classList.toggle('text-green-600', hasData);
-                        statusSpan.classList.toggle('text-gray-400', !hasData);
+                        statusSpan.classList.toggle('text-gray-400', false);
+                        statusSpan.classList.toggle('text-amber-600', !hasData);
+                        statusSpan.classList.toggle('font-semibold', !hasData);
                     }
                     if (verifiedAt && verifiedDateSpan) verifiedDateSpan.textContent = verifiedAt;
                 }
@@ -8312,6 +8341,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 // אם זה טקסט רגיל, או מערך של תשובות
                 answerText = group.answers.map(function(a) { return ' - ' + a.replace(/\n/g, '<br/>') }).join('<br/>');
             }
+            // הסתרת ת.ז. בהדפסה: כוכביות + 3 ספרות אחרונות (על המסך המספר נשאר מלא)
+            var _maskId = function(d) { return d.length > 3 ? '*'.repeat(d.length - 3) + d.slice(-3) : d; };
+            if (/תעודת זהות|ת\.ז/.test(group.question || '')) {
+                answerText = answerText.replace(/\d{4,}/g, _maskId);
+            } else {
+                answerText = answerText.replace(/((?:תעודת זהות|ת\.ז\.?)[^0-9<]{0,10})(\d{4,})/g, function(m, p, d) { return p + _maskId(d); });
+            }
+
 
             return `<div style="margin-bottom: 10px;">${question}${answerText}</div>`;
         }).join('');
@@ -9322,6 +9359,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function switchToView(viewName) {
         currentView = viewName;
+        var _rfb = document.getElementById('nz-refresh-list-btn');
+        if (_rfb) _rfb.style.display = (viewName === 'examinees') ? '' : 'none';
         searchInput.value = '';
         document.querySelectorAll('.view-toggle-btn').forEach(function(btn) { btn.classList.remove('active') });
         if (viewName === 'examinees') {
@@ -11538,7 +11577,7 @@ async function buildPromptData(examinee) {
   .nzt-voice-btn.nzt-speaking { animation: nzt-pulse-voice 1s ease-in-out infinite; }
   @keyframes nzt-pulse-voice { 0%,100%{transform:scale(1);} 50%{transform:scale(1.12);} }
   #nzt-arrow { position: fixed; z-index: 100003; width:0; height:0; transition: all 0.35s cubic-bezier(0.4,0,0.2,1); }
-  #nzt-launch-btn { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin-top:8px; background:#eef2ff; color:#4338ca; border:1px solid #c7d2fe; border-radius:8px; padding:8px 12px; font-size:0.8rem; font-weight:600; cursor:pointer; transition: background 0.2s; font-family:'Heebo',sans-serif; }
+  #nzt-launch-btn { display:flex; align-items:center; justify-content:center; gap:5px; width:auto; margin-top:0; background:#eef2ff; color:#4338ca; border:1px solid #c7d2fe; border-radius:8px; padding:3px 10px; font-size:0.75rem; font-weight:600; cursor:pointer; transition: background 0.2s; font-family:'Heebo',sans-serif; }
   #nzt-launch-btn:hover { background:#e0e7ff; }
   @keyframes nzt-cue { 0%,100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); } 50% { box-shadow: 0 0 0 6px rgba(99,102,241,0.6); } }
   .nzt-cue-blink { animation: nzt-cue 0.5s ease-in-out 3 !important; border-radius: 8px; }
